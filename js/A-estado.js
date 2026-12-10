@@ -30,7 +30,7 @@ let state = {
 };
 
 let tubosConfig = [
-    { id: 'frasco', nome: 'Frasco', sigla: 'Frasco', icone: '🧪', corRGB: [5, 150, 105], desc: 'Recipiente estéril / não estéril', exames: 'Urina, Fezes, Escarro', grupo: 'principal' },
+    { id: 'frasco', nome: 'Frasco', sigla: 'Frasco', icone: '🧪', corRGB: [139, 69, 19], desc: 'Recipiente estéril / não estéril', exames: 'Urina, Fezes, Escarro', grupo: 'principal' },
     { id: 'vermelho', nome: 'Vermelho', sigla: 'Verm', icone: '<span class="icone-bolinha" style="background-color: var(--tubo-vermelho);"></span>', corRGB: [225, 29, 72], desc: 'Ativador de coágulo', exames: 'Bioquímica, Sorologia', grupo: 'principal' },
     { id: 'amarelo', nome: 'Amarelo', sigla: 'Amar', icone: '<span class="icone-bolinha" style="background-color: var(--tubo-amarelo);"></span>', corRGB: [234, 179, 8], desc: 'Gel separador e ativador', exames: 'Bioquímica, Hormônios', grupo: 'principal' },
     { id: 'roxo', nome: 'Roxo', sigla: 'Roxo', icone: '<span class="icone-bolinha" style="background-color: var(--tubo-roxo);"></span>', corRGB: [124, 58, 237], desc: 'Anticoagulante EDTA', exames: 'Hematologia (Hemograma)', grupo: 'principal' },
@@ -71,7 +71,8 @@ let configImpresso = {
     posDobX: 3.0,
     posDobY: 19.0,
     posTypeX: 45.0,
-    posTypeY: 19.0
+    posTypeY: 19.0,
+    imprimirBorda: false
 };
 
 let processInterval;

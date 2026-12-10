@@ -29,10 +29,20 @@ const inputsCfg = {
 const camposConversao = [
     'pageWidth', 'pageHeight', 'gapX', 'gapY',
     'marginTop', 'marginBottom', 'marginLeft', 'marginRight',
-    'labelWidth', 'labelHeight', 
+    'labelWidth', 'labelHeight',
     'padTop', 'padBottom', 'padLeft', 'padRight',
     'posNameX', 'posNameY', 'posDobX', 'posDobY', 'posTypeX', 'posTypeY'
 ];
+
+const camposFonte = ['fontName', 'fontDob', 'fontType'];
+const FONT_MIN = 5;
+const FONT_MAX = 15;
+
+function clampFonte(valor) {
+    const num = parseFloat(valor);
+    if (isNaN(num)) return FONT_MIN;
+    return Math.min(FONT_MAX, Math.max(FONT_MIN, num));
+}
 
 const previewPage = document.getElementById('previewPage');
 const previewLabel = document.getElementById('previewLabel');
@@ -109,7 +119,7 @@ function carregarConfiguracoes() {
     if (saved) {
         try {
             configImpresso = { ...configImpresso, ...JSON.parse(saved) };
-        } catch(e) {}
+        } catch (e) {}
     }
 
     if (configImpresso.imprimirBorda === undefined) {
@@ -123,10 +133,18 @@ function carregarConfiguracoes() {
         configImpresso.padRight *= 10;
     }
 
+    camposFonte.forEach(key => {
+        configImpresso[key] = clampFonte(configImpresso[key]);
+    });
+
     for (let key in inputsCfg) {
         if (inputsCfg[key]) {
             if (camposConversao.includes(key)) {
                 inputsCfg[key].value = (configImpresso[key] / 10).toFixed(1);
+            } else if (camposFonte.includes(key)) {
+                inputsCfg[key].setAttribute('min', FONT_MIN);
+                inputsCfg[key].setAttribute('max', FONT_MAX);
+                inputsCfg[key].value = configImpresso[key];
             } else {
                 inputsCfg[key].value = configImpresso[key];
             }
@@ -136,6 +154,14 @@ function carregarConfiguracoes() {
 }
 
 function garantirLimites() {
+    camposFonte.forEach(key => {
+        if (inputsCfg[key]) {
+            const clamped = clampFonte(inputsCfg[key].value);
+            inputsCfg[key].value = clamped;
+            configImpresso[key] = clamped;
+        }
+    });
+
     let maxW = (parseFloat(inputsCfg.labelWidth.value) || 0) * 10;
     let maxH = (parseFloat(inputsCfg.labelHeight.value) || 0) * 10;
     let pT = (parseFloat(inputsCfg.padTop.value) || 0) * 10;
@@ -148,7 +174,7 @@ function garantirLimites() {
         if (pB < 1) pB = 1;
         if (pL < 1) pL = 1;
         if (pR < 1) pR = 1;
-        
+
         inputsCfg.padTop.value = (pT / 10).toFixed(1);
         inputsCfg.padBottom.value = (pB / 10).toFixed(1);
         inputsCfg.padLeft.value = (pL / 10).toFixed(1);
@@ -156,9 +182,9 @@ function garantirLimites() {
     }
 
     const pt2mm = 0.3527;
-    let fName = (parseFloat(inputsCfg.fontName.value) || 10) * pt2mm;
-    let fDob = (parseFloat(inputsCfg.fontDob.value) || 9) * pt2mm;
-    let fType = (parseFloat(inputsCfg.fontType.value) || 9) * pt2mm;
+    let fName = clampFonte(inputsCfg.fontName.value) * pt2mm;
+    let fDob = clampFonte(inputsCfg.fontDob.value) * pt2mm;
+    let fType = clampFonte(inputsCfg.fontType.value) * pt2mm;
 
     let nameX = (parseFloat(inputsCfg.posNameX.value) || 0) * 10;
     let nameY = (parseFloat(inputsCfg.posNameY.value) || 0) * 10;
@@ -205,6 +231,8 @@ function atualizarPreview() {
     for (let key in inputsCfg) {
         if (camposConversao.includes(key)) {
             cfgUser[key] = (parseFloat(inputsCfg[key].value) || 0) * 10;
+        } else if (camposFonte.includes(key)) {
+            cfgUser[key] = clampFonte(inputsCfg[key].value);
         } else {
             cfgUser[key] = parseFloat(inputsCfg[key].value) || 0;
         }
@@ -238,13 +266,13 @@ function atualizarPreview() {
     const previewBox = document.querySelector('.preview-label-box');
     const maxW = previewBox.clientWidth - 20;
     const maxH = previewBox.clientHeight - 20;
-    
+
     let scaleLabel = Math.min(maxW / cfgUser.labelWidth, maxH / cfgUser.labelHeight);
     if (isNaN(scaleLabel) || scaleLabel <= 0 || !isFinite(scaleLabel)) scaleLabel = 3;
 
     previewLabel.style.width = `${cfgUser.labelWidth * scaleLabel}px`;
     previewLabel.style.height = `${cfgUser.labelHeight * scaleLabel}px`;
-    
+
     if (prevPaddingBox) {
         prevPaddingBox.style.top = `${cfgUser.padTop * scaleLabel}px`;
         prevPaddingBox.style.left = `${cfgUser.padLeft * scaleLabel}px`;
@@ -252,12 +280,36 @@ function atualizarPreview() {
         prevPaddingBox.style.height = `${(cfgUser.labelHeight - cfgUser.padTop - cfgUser.padBottom) * scaleLabel}px`;
     }
 
-    const fontScale = scaleLabel * 0.35; 
-    
-    pName.style.fontSize = `${cfgUser.fontName * fontScale}px`;
+    const fontScale = scaleLabel * 0.35;
+    const nomeFontPx = cfgUser.fontName * fontScale;
+    const recuoDoisCaracteresPx = nomeFontPx * 1.1;
+    const diametroCirculoPx = Math.max(4, nomeFontPx * 0.44);
+    const bordaCirculoPx = Math.max(1, diametroCirculoPx * 0.16);
+
+    pName.style.fontSize = `${nomeFontPx}px`;
     pName.style.top = `${cfgUser.posNameY * scaleLabel}px`;
-    pName.style.left = `${cfgUser.posNameX * scaleLabel}px`;
-    pName.style.width = `${(cfgUser.labelWidth - cfgUser.padRight - cfgUser.posNameX) * scaleLabel}px`;
+    pName.style.left = `${(cfgUser.posNameX * scaleLabel) + recuoDoisCaracteresPx}px`;
+    pName.style.width = `${Math.max(0, (cfgUser.labelWidth - cfgUser.padRight - cfgUser.posNameX) * scaleLabel - recuoDoisCaracteresPx)}px`;
+
+    let marcadorPrev = document.getElementById('prevMarcadorCirculo');
+    if (!marcadorPrev && pName && pName.parentElement) {
+        marcadorPrev = document.createElement('span');
+        marcadorPrev.id = 'prevMarcadorCirculo';
+        marcadorPrev.style.position = 'absolute';
+        marcadorPrev.style.borderRadius = '50%';
+        marcadorPrev.style.pointerEvents = 'none';
+        pName.parentElement.appendChild(marcadorPrev);
+    }
+
+    if (marcadorPrev) {
+        marcadorPrev.style.width = `${diametroCirculoPx}px`;
+        marcadorPrev.style.height = `${diametroCirculoPx}px`;
+        marcadorPrev.style.left = `${(cfgUser.posNameX * scaleLabel) + ((recuoDoisCaracteresPx - diametroCirculoPx) * 0.5)}px`;
+        marcadorPrev.style.top = `${(cfgUser.posNameY * scaleLabel) + ((nomeFontPx * 1.15 - diametroCirculoPx) * 0.5)}px`;
+        marcadorPrev.style.backgroundColor = '#000000';
+        marcadorPrev.style.border = `${bordaCirculoPx}px solid #000000`;
+        marcadorPrev.style.boxSizing = 'border-box';
+    }
 
     pDob.style.fontSize = `${cfgUser.fontDob * fontScale}px`;
     pDob.style.top = `${cfgUser.posDobY * scaleLabel}px`;
@@ -271,13 +323,13 @@ function atualizarPreview() {
     pType.style.maxWidth = `${Math.max(0, (cfgUser.labelWidth - cfgUser.padRight - cfgUser.posTypeX) * scaleLabel)}px`;
     pType.style.overflow = 'hidden';
 
-    const wrapperHeight = previewPageWrapper.offsetHeight - 20; 
+    const wrapperHeight = previewPageWrapper.offsetHeight - 20;
     let pageScale = wrapperHeight / cfgUser.pageHeight;
     if (isNaN(pageScale) || pageScale <= 0 || !isFinite(pageScale)) pageScale = 1;
-    
+
     previewPage.style.width = `${cfgUser.pageWidth * pageScale}px`;
     previewPage.style.height = `${cfgUser.pageHeight * pageScale}px`;
-    previewPage.innerHTML = ''; 
+    previewPage.innerHTML = '';
 
     const mTop = cfgUser.marginTop * pageScale;
     const mLeft = cfgUser.marginLeft * pageScale;
@@ -319,7 +371,7 @@ function makeHoldable(btn, action) {
 
     btn.addEventListener('mousedown', start);
     btn.addEventListener('touchstart', start, { passive: false });
-    window.addEventListener('mouseup', clearTimers); 
+    window.addEventListener('mouseup', clearTimers);
     btn.addEventListener('mouseleave', clearTimers);
     btn.addEventListener('touchend', clearTimers);
     btn.addEventListener('touchcancel', clearTimers);
@@ -334,10 +386,12 @@ document.querySelectorAll('.number-control').forEach(control => {
         let val = parseFloat(input.value) || 0;
         let step = parseFloat(input.getAttribute('step')) || 1;
         let min = parseFloat(input.getAttribute('min'));
-        
+        let max = parseFloat(input.getAttribute('max'));
+
         let newVal = val + (delta * step);
         if (!isNaN(min) && newVal < min) newVal = min;
-        
+        if (!isNaN(max) && newVal > max) newVal = max;
+
         input.value = newVal.toFixed(step < 1 ? 1 : 0);
         input.dispatchEvent(new Event('input'));
     };
@@ -350,7 +404,7 @@ function processarMovimento(target, axis, dir) {
     const key = `pos${target}${axis}`;
     let currentVal = (parseFloat(inputsCfg[key].value) || 0) * 10;
     currentVal += (dir * 1);
-    
+
     inputsCfg[key].value = (currentVal / 10).toFixed(1);
     garantirLimites();
     atualizarPreview();
@@ -360,7 +414,7 @@ document.querySelectorAll('.dpad-btn').forEach(btn => {
     const target = btn.getAttribute('data-target');
     const axis = btn.getAttribute('data-axis');
     const dir = parseInt(btn.getAttribute('data-dir'));
-    
+
     makeHoldable(btn, () => processarMovimento(target, axis, dir));
 });
 
@@ -368,13 +422,24 @@ for (let key in inputsCfg) {
     if (inputsCfg[key]) {
         inputsCfg[key].addEventListener('input', (e) => {
             if (parseFloat(e.target.value) < 0) e.target.value = 0;
+            if (camposFonte.includes(key)) {
+                const raw = parseFloat(e.target.value);
+                if (!isNaN(raw)) {
+                    if (raw > FONT_MAX) e.target.value = FONT_MAX;
+                    else if (raw < FONT_MIN) e.target.value = FONT_MIN;
+                }
+            }
             garantirLimites();
             atualizarPreview();
         });
-        
+
         inputsCfg[key].addEventListener('blur', (e) => {
             if (e.target.value === '' || isNaN(parseFloat(e.target.value))) {
-                e.target.value = 0;
+                e.target.value = camposFonte.includes(key) ? FONT_MIN : 0;
+                garantirLimites();
+                atualizarPreview();
+            } else if (camposFonte.includes(key)) {
+                e.target.value = clampFonte(e.target.value);
                 garantirLimites();
                 atualizarPreview();
             }
@@ -384,14 +449,14 @@ for (let key in inputsCfg) {
 
 if (btnConfigPrint) {
     btnConfigPrint.addEventListener('click', () => {
-        carregarConfiguracoes(); 
+        carregarConfiguracoes();
         configPrintOverlay.classList.remove('app-hidden');
-        
-        if(tabs[0].btn) {
-            tabs[0].btn.click(); 
+
+        if (tabs[0].btn) {
+            tabs[0].btn.click();
         }
 
-        setTimeout(atualizarPreview, 50); 
+        setTimeout(atualizarPreview, 50);
     });
 }
 
@@ -411,12 +476,15 @@ btnSalvarConfig.addEventListener('click', () => {
     for (let key in inputsCfg) {
         if (camposConversao.includes(key)) {
             configImpresso[key] = (parseFloat(inputsCfg[key].value) || 0) * 10;
+        } else if (camposFonte.includes(key)) {
+            configImpresso[key] = clampFonte(inputsCfg[key].value);
+            inputsCfg[key].value = configImpresso[key];
         } else {
             configImpresso[key] = parseFloat(inputsCfg[key].value) || 0;
         }
     }
     localStorage.setItem('sangue_config_impressao', JSON.stringify(configImpresso));
-    
+
     const textoOriginal = btnSalvarConfig.innerText;
     btnSalvarConfig.innerText = 'Salvo! ✔️';
     btnSalvarConfig.classList.add('salvo-sucesso');
@@ -445,7 +513,7 @@ if (btnCancelarRestaurar) {
 if (btnConfirmarRestaurar) {
     btnConfirmarRestaurar.addEventListener('click', () => {
         localStorage.removeItem('sangue_config_impressao');
-        
+
         configImpresso = {
             pageWidth: 195,
             pageHeight: 305,
@@ -459,7 +527,7 @@ if (btnConfirmarRestaurar) {
             marginRight: 3,
             labelWidth: 89,
             labelHeight: 23,
-            padTop: 3, 
+            padTop: 3,
             padBottom: 3,
             padLeft: 3,
             padRight: 3,
@@ -484,7 +552,7 @@ if (btnConfirmarRestaurar) {
                 }
             }
         }
-        
+
         setBordaState(false);
         garantirLimites();
         atualizarPreview();

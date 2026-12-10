@@ -8,7 +8,7 @@ window.addEventListener('beforeunload', (e) => {
 window.mostrarAlerta = function(mensagem) {
     const alertOverlay = document.getElementById('customAlertOverlay');
     const alertMsg = document.getElementById('customAlertMessage');
-    if(alertOverlay && alertMsg) {
+    if (alertOverlay && alertMsg) {
         alertMsg.innerText = mensagem;
         alertOverlay.classList.add('open');
     }
@@ -16,42 +16,42 @@ window.mostrarAlerta = function(mensagem) {
 
 window.fecharAlerta = function() {
     const alertOverlay = document.getElementById('customAlertOverlay');
-    if(alertOverlay) {
+    if (alertOverlay) {
         alertOverlay.classList.remove('open');
     }
 };
 
 function atualizarContador() {
     let totalGeral = 0;
-    
+
     tubosConfig.forEach(t => {
         let totalTubo = 0;
         state.pacientes.forEach(p => {
             totalTubo += p[t.id];
         });
-        
+
         const elTotal = document.getElementById(`total-${t.id}`);
         if (elTotal) elTotal.innerText = totalTubo;
-        
+
         if (tubosAtivos.includes(t.id)) {
             totalGeral += totalTubo;
         }
     });
-    
+
     contadorTotal.innerText = `Total: ${totalGeral}`;
 }
 
 window.alterarQuantidade = function(id, tipo, delta) {
     const paciente = state.pacientes.find(p => p.id === id);
     if (!paciente) return;
-    
+
     const novoValor = paciente[tipo] + delta;
     if (novoValor >= 0 && novoValor <= 99) {
         paciente[tipo] = novoValor;
         document.getElementById(`valor-${tipo}-${id}`).innerText = novoValor;
         atualizarContador();
     }
-}
+};
 
 window.alterarTodos = function(tipo, delta) {
     if (state.pacientes.length === 0) {
@@ -70,17 +70,17 @@ window.alterarTodos = function(tipo, delta) {
         }
     });
     if (alterouAlgo) atualizarContador();
-}
+};
 
 function mostrarInfoArquivo() {
     appContainer.style.transition = 'opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
     appContainer.style.opacity = '0';
     appContainer.style.transform = 'scale(0.98)';
-    
+
     setTimeout(() => {
         dropZone.classList.add('app-hidden');
-        dropZone.classList.remove('success', 'processing', 'warning-state', 'success-state'); 
-        
+        dropZone.classList.remove('success', 'processing', 'warning-state', 'success-state');
+
         const manualCard = document.getElementById('manualCard');
         if (manualCard) {
             manualCard.classList.add('app-hidden');
@@ -88,30 +88,30 @@ function mostrarInfoArquivo() {
 
         appContainer.classList.add('active-layout');
         leftPanel.classList.add('active');
-        
+
         document.getElementById('headerDataArquivo').innerText = state.dataArquivo;
         document.getElementById('headerCenterArea').classList.add('active');
-        
+
         painelAcoes.classList.remove('app-hidden');
         contentArea.classList.add('active');
-        
-        state.pacientes.sort((a, b) => a.nome.localeCompare(b.nome));
+
+        state.pacientes.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
         renderizarLista();
-        if(typeof atualizarVisibilidadePainelLateral === 'function') {
+        if (typeof atualizarVisibilidadePainelLateral === 'function') {
             atualizarVisibilidadePainelLateral();
         }
-        
+
         painelAcoes.style.opacity = '1';
         painelAcoes.style.transform = 'translateY(0)';
-        
+
         requestAnimationFrame(() => {
             appContainer.style.opacity = '1';
             appContainer.style.transform = 'scale(1)';
             setTimeout(() => {
-                appContainer.style.transition = ''; 
+                appContainer.style.transition = '';
             }, 600);
         });
-    }, 600); 
+    }, 600);
 }
 
 function gerarHTMLCardPaciente(item) {
@@ -167,11 +167,11 @@ window.mostrarFormularioEdicaoPaciente = function(id) {
     `;
 
     setTimeout(() => document.getElementById(`editNome-${id}`).focus(), 100);
-}
+};
 
 window.cancelarEdicaoPaciente = function() {
     renderizarLista();
-}
+};
 
 window.salvarEdicaoPaciente = function(id) {
     const nomeInput = document.getElementById(`editNome-${id}`);
@@ -202,9 +202,9 @@ window.salvarEdicaoPaciente = function(id) {
         paciente.dataNascimento = dataVal;
     }
 
-    state.pacientes.sort((a, b) => a.nome.localeCompare(b.nome));
+    state.pacientes.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     renderizarLista();
-}
+};
 
 function adicionarCardNovoPaciente(delayIndex) {
     const addCard = document.createElement('div');
@@ -219,7 +219,7 @@ function adicionarCardNovoPaciente(delayIndex) {
 function calcularPosicaoLetraFixa() {
     const legendWrap = document.querySelector('.legenda-wrapper');
     if (legendWrap) {
-        const stickyOffset = legendWrap.offsetHeight - 1; 
+        const stickyOffset = legendWrap.offsetHeight - 1;
         document.querySelectorAll('.alphabet-divider').forEach(div => {
             div.style.top = `${stickyOffset}px`;
         });
@@ -230,7 +230,7 @@ window.addEventListener('resize', calcularPosicaoLetraFixa);
 
 function renderizarLista() {
     contentArea.innerHTML = '';
-    
+
     let legendaItemsHTML = '';
     tubosConfig.forEach(t => {
         if (tubosAtivos.includes(t.id)) {
@@ -272,7 +272,7 @@ function renderizarLista() {
         card.id = `paciente-${item.id}`;
         card.innerHTML = gerarHTMLCardPaciente(item);
         contentArea.appendChild(card);
-        
+
         visualIndex++;
     });
 
@@ -283,7 +283,7 @@ function renderizarLista() {
 }
 
 window.mascaraData = function(input) {
-    let v = input.value.replace(/\D/g,'');
+    let v = input.value.replace(/\D/g, '');
     if (v.length > 8) v = v.slice(0, 8);
     if (v.length >= 5) {
         v = v.replace(/(\d{2})(\d{2})(\d{1,4})/, '$1/$2/$3');
@@ -291,7 +291,7 @@ window.mascaraData = function(input) {
         v = v.replace(/(\d{2})(\d{1,2})/, '$1/$2');
     }
     input.value = v;
-}
+};
 
 function isDataValida(dataStr) {
     if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dataStr)) return false;
@@ -299,14 +299,14 @@ function isDataValida(dataStr) {
     const dia = parseInt(partes[0], 10);
     const mes = parseInt(partes[1], 10);
     const ano = parseInt(partes[2], 10);
-    
+
     const anoAtual = new Date().getFullYear();
     if (ano < 1900 || ano > anoAtual) return false;
     if (mes < 1 || mes > 12) return false;
-    
+
     const diasNoMes = new Date(ano, mes, 0).getDate();
     if (dia < 1 || dia > diasNoMes) return false;
-    
+
     return true;
 }
 
@@ -329,19 +329,19 @@ window.mostrarFormularioNovoPaciente = function() {
     setTimeout(() => document.getElementById('novoNome').focus(), 100);
 
     document.getElementById('novoNome').addEventListener('keydown', (e) => {
-        if(e.key === 'Enter') document.getElementById('novaData').focus();
-        if(e.key === 'Escape') cancelarNovoPaciente();
+        if (e.key === 'Enter') document.getElementById('novaData').focus();
+        if (e.key === 'Escape') cancelarNovoPaciente();
     });
-    
+
     document.getElementById('novaData').addEventListener('keydown', (e) => {
-        if(e.key === 'Enter') salvarNovoPaciente();
-        if(e.key === 'Escape') cancelarNovoPaciente();
+        if (e.key === 'Enter') salvarNovoPaciente();
+        if (e.key === 'Escape') cancelarNovoPaciente();
     });
-}
+};
 
 window.cancelarNovoPaciente = function() {
     renderizarLista();
-}
+};
 
 window.salvarNovoPaciente = function() {
     const nomeInput = document.getElementById('novoNome');
@@ -384,13 +384,13 @@ window.salvarNovoPaciente = function() {
 
     state.pacientes.push(novoPaciente);
 
-    state.pacientes.sort((a, b) => a.nome.localeCompare(b.nome));
+    state.pacientes.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     renderizarLista();
 
     setTimeout(() => {
         contentArea.scrollTop = contentArea.scrollHeight;
     }, 50);
-}
+};
 
 function resetarInterface() {
     appContainer.style.transition = 'opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
@@ -404,17 +404,17 @@ function resetarInterface() {
         painelAcoes.style.opacity = '0';
         painelAcoes.style.transform = 'translateY(20px)';
         painelAcoes.classList.add('app-hidden');
-        
+
         appContainer.classList.remove('active-layout');
         leftPanel.classList.remove('active');
         dropZone.classList.remove('active', 'processing', 'error-state', 'success', 'warning-state', 'success-state', 'app-hidden');
         contentArea.classList.remove('active');
-        
+
         contentArea.innerHTML = '';
-        
+
         state.pacientes = [];
         state.dataArquivo = "--/--/----";
-        
+
         atualizarContador();
 
         dropTitle.innerHTML = `
@@ -423,7 +423,7 @@ function resetarInterface() {
         `;
         dropSubtitle.style.display = 'block';
         dropSubtitle.innerText = 'Arraste o agendamento para cá ou clique no documento';
-        
+
         const progress = document.getElementById('dropProgress');
         if (progress) progress.style.display = 'none';
 
@@ -443,9 +443,8 @@ function resetarInterface() {
             appContainer.style.opacity = '1';
             appContainer.style.transform = 'scale(1)';
             setTimeout(() => {
-                appContainer.style.transition = ''; 
+                appContainer.style.transition = '';
             }, 600);
         });
-
-    }, 600); 
+    }, 600);
 }

@@ -181,6 +181,15 @@ function algoritmoProvaReal(dataRef, alvoAnos, alvoMeses, alvoDias) {
     };
 }
 
+function parseDataBrParaDate(dataStr) {
+    const partes = dataStr.split('/');
+    return new Date(
+        parseInt(partes[2], 10),
+        parseInt(partes[1], 10) - 1,
+        parseInt(partes[0], 10)
+    );
+}
+
 async function processarPDFReal(file) {
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -206,15 +215,41 @@ async function processarPDFReal(file) {
 
     state.pacientes = [];
     state.dataArquivo = "--/--/----";
-    let dataReferencia = new Date(); 
 
+    let dataImpressoStr = null;
     let linhaImpressao = linhas.find(l => l.includes('Impresso em'));
     if (linhaImpressao) {
         let dataMatch = linhaImpressao.match(/Impresso em (\d{2})\/(\d{2})\/(\d{4})/);
         if (dataMatch) {
-            state.dataArquivo = `${dataMatch[1]}/${dataMatch[2]}/${dataMatch[3]}`;
-            dataReferencia = new Date(parseInt(dataMatch[3], 10), parseInt(dataMatch[2], 10) - 1, parseInt(dataMatch[1], 10));
+            dataImpressoStr = `${dataMatch[1]}/${dataMatch[2]}/${dataMatch[3]}`;
         }
+    }
+
+    let dataAgendaStr = null;
+    for (let l of linhas) {
+        if (!l.includes('Impresso em')) {
+            let matchAgenda = l.match(/(?:^|\b)Data\s*:\s*(\d{2}\/\d{2}\/\d{4})/i);
+            if (matchAgenda) {
+                dataAgendaStr = matchAgenda[1];
+                break;
+            }
+        }
+    }
+
+    if (dataAgendaStr) {
+        state.dataArquivo = dataAgendaStr;
+    } else if (dataImpressoStr) {
+        state.dataArquivo = dataImpressoStr;
+    } else {
+        const hoje = new Date();
+        state.dataArquivo = `${String(hoje.getDate()).padStart(2, '0')}/${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`;
+    }
+
+    let dataCalculoNascimento = new Date();
+    if (dataImpressoStr) {
+        dataCalculoNascimento = parseDataBrParaDate(dataImpressoStr);
+    } else if (dataAgendaStr) {
+        dataCalculoNascimento = parseDataBrParaDate(dataAgendaStr);
     }
 
     let pacId = 1;
@@ -233,7 +268,7 @@ async function processarPDFReal(file) {
                 let mDias = linha.match(/(\d+)\s*dia/i);
                 if (mDias) dias = parseInt(mDias[1], 10);
 
-                let resultadoFinal = algoritmoProvaReal(dataReferencia, anos, meses, dias);
+                let resultadoFinal = algoritmoProvaReal(dataCalculoNascimento, anos, meses, dias);
 
                 let novoPaciente = {
                     id: pacId++,

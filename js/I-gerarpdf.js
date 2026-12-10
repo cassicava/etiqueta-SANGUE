@@ -13,16 +13,23 @@ window.gerarEtiquetasPDF = function() {
 
     const { jsPDF } = window.jspdf;
     const cfg = configImpresso;
-    
-    const doc = new jsPDF({ 
-        orientation: 'p', 
-        unit: 'mm', 
-        format: [cfg.pageWidth, cfg.pageHeight] 
+
+    const doc = new jsPDF({
+        orientation: 'p',
+        unit: 'mm',
+        format: [cfg.pageWidth, cfg.pageHeight]
     });
 
+    const pacientesOrdenados = [...state.pacientes].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
     let etiquetas = [];
-    
-    state.pacientes.forEach(p => {
+    let marcadorPreenchido = true;
+
+    pacientesOrdenados.forEach((p, idxPaciente) => {
+        if (idxPaciente > 0) {
+            marcadorPreenchido = !marcadorPreenchido;
+        }
+
         tubosConfig.forEach(t => {
             if (tubosAtivos.includes(t.id)) {
                 for (let i = 0; i < p[t.id]; i++) {
@@ -30,7 +37,8 @@ window.gerarEtiquetasPDF = function() {
                         paciente: p.nome,
                         nascimento: p.dataNascimento.replace('| ', '').trim(),
                         tuboNome: t.nome.toUpperCase(),
-                        tuboCor: t.corRGB
+                        tuboCor: t.corRGB,
+                        circuloPreenchido: marcadorPreenchido
                     });
                 }
             }
@@ -42,7 +50,7 @@ window.gerarEtiquetasPDF = function() {
 
     etiquetas.forEach((etiq, index) => {
         const itemPage = index % labelsPorPagina;
-        
+
         if (index > 0 && itemPage === 0) {
             doc.addPage();
         }
@@ -57,30 +65,59 @@ window.gerarEtiquetasPDF = function() {
             doc.setDrawColor(0, 0, 0);
             const espessuraLinha = 0.3;
             doc.setLineWidth(espessuraLinha);
-            doc.rect(x + (espessuraLinha / 2), y + (espessuraLinha / 2), cfg.labelWidth - espessuraLinha, cfg.labelHeight - espessuraLinha);
+            doc.rect(
+                x + (espessuraLinha / 2),
+                y + (espessuraLinha / 2),
+                cfg.labelWidth - espessuraLinha,
+                cfg.labelHeight - espessuraLinha
+            );
         }
 
-        const fnNameMm = cfg.fontName * pt2mm;
-        const fnDobMm = cfg.fontDob * pt2mm;
-        const fnTypeMm = cfg.fontType * pt2mm;
+        const fontNamePt = Math.min(15, Math.max(5, parseFloat(cfg.fontName) || 10));
+        const fontDobPt = Math.min(15, Math.max(5, parseFloat(cfg.fontDob) || 9));
+        const fontTypePt = Math.min(15, Math.max(5, parseFloat(cfg.fontType) || 9));
 
-        doc.setFontSize(cfg.fontName);
+        const fnNameMm = fontNamePt * pt2mm;
+
+        doc.setFontSize(fontNamePt);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(0, 0, 0);
 
-        let linhasNome = doc.splitTextToSize(etiq.paciente, cfg.labelWidth - cfg.padRight - cfg.posNameX);
+        const larguraCaracNome = doc.getTextWidth("M");
+        const recuoDoisCaracteresMm = larguraCaracNome * 2;
+        const raioCirculoMm = Math.max(0.55, fnNameMm * 0.22);
+        const espessuraBordaCirculoMm = Math.max(0.14, raioCirculoMm * 0.32);
+
+        const baseNomeX = x + cfg.posNameX;
+        const baseNomeY = y + cfg.posNameY;
+
+        const centroCirculoX = baseNomeX + (larguraCaracNome * 0.5);
+        const centroCirculoY = baseNomeY + (fnNameMm * 0.52);
+
+        doc.saveGraphicsState();
+        doc.setDrawColor(0, 0, 0);
+        doc.setFillColor(0, 0, 0);
+        doc.setLineWidth(espessuraBordaCirculoMm);
+        doc.circle(centroCirculoX, centroCirculoY, raioCirculoMm, etiq.circuloPreenchido ? 'F' : 'S');
+        doc.restoreGraphicsState();
+
+        const nomeX = baseNomeX + recuoDoisCaracteresMm;
+        const bordaDireitaEtiquetaX = x + cfg.labelWidth - cfg.padRight;
+        const larguraUtilNome = Math.max(10, bordaDireitaEtiquetaX - nomeX);
+
+        let linhasNome = doc.splitTextToSize(etiq.paciente, larguraUtilNome);
         if (linhasNome.length > 2) linhasNome = linhasNome.slice(0, 2);
 
         linhasNome.forEach((linha, i) => {
-            doc.text(linha, x + cfg.posNameX, y + cfg.posNameY + (i * fnNameMm), { baseline: 'top' });
+            doc.text(linha, nomeX, baseNomeY + (i * fnNameMm), { baseline: 'top' });
         });
 
-        doc.setFontSize(cfg.fontDob);
+        doc.setFontSize(fontDobPt);
         doc.setFont("helvetica", "normal");
         doc.setTextColor(80, 80, 80);
         doc.text(etiq.nascimento, x + cfg.posDobX, y + cfg.posDobY, { baseline: 'top' });
 
-        doc.setFontSize(cfg.fontType);
+        doc.setFontSize(fontTypePt);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(etiq.tuboCor[0], etiq.tuboCor[1], etiq.tuboCor[2]);
         doc.text(etiq.tuboNome, x + cfg.posTypeX, y + cfg.posTypeY, { baseline: 'top' });
@@ -91,7 +128,7 @@ window.gerarEtiquetasPDF = function() {
     const mes = String(hoje.getMonth() + 1).padStart(2, '0');
     const ano = hoje.getFullYear();
     const nomePdf = `coleta dia ${dia}-${mes}-${ano} etiquetas.pdf`;
-    
+
     doc.save(nomePdf);
 };
 
@@ -118,7 +155,7 @@ window.gerarListaPDF = function() {
     doc.setLineWidth(0.5);
     doc.line(10, 19, 287, 19);
 
-    const pacientesOrdenados = [...state.pacientes].sort((a, b) => a.nome.localeCompare(b.nome));
+    const pacientesOrdenados = [...state.pacientes].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
     let colunasDinamicas = ['Paciente', 'Nasc.'];
     tubosConfig.forEach(t => {
@@ -129,14 +166,14 @@ window.gerarListaPDF = function() {
     const bodyData = pacientesOrdenados.map(p => {
         let totalTubos = 0;
         let linha = [p.nome, p.dataNascimento.replace('| ', '').trim()];
-        
+
         tubosConfig.forEach(t => {
             if (tubosAtivos.includes(t.id)) {
                 linha.push(p[t.id] > 0 ? p[t.id] : '-');
                 totalTubos += p[t.id];
             }
         });
-        
+
         linha.push(totalTubos > 0 ? totalTubos : '-');
         return linha;
     });

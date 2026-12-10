@@ -35,7 +35,7 @@ dropZone.addEventListener('drop', (e) => {
         files = e.dataTransfer.files;
     }
     
-    if(files && files.length > 0 && files[0].type === "application/pdf") {
+    if (files && files.length > 0 && files[0].type === "application/pdf") {
         hasDocument = true;
         iniciarProcessamentoAnimacao(files[0]);
     } else {
@@ -56,7 +56,7 @@ fileInput.addEventListener('change', (e) => {
     if (hasDocument) return;
     const files = e.target.files;
     
-    if(files.length > 0 && files[0].type === "application/pdf") {
+    if (files.length > 0 && files[0].type === "application/pdf") {
         hasDocument = true;
         iniciarProcessamentoAnimacao(files[0]);
     } else if (files.length > 0) {
